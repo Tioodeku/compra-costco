@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Compra da Costco</title>
+<meta property="og:title" content="Compra da Costco"><meta name="description" content="Lista de compras ao vivo da casa"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17130a);--ink:light-dark(#1c1710,#fbf3dc);--soft:light-dark(#6a6152,#b9ae94);--line:light-dark(#e6dfd0,#3a3220);--sun:#ffd71c;--red:#d3121f;--redt:light-dark(#c30f1c,#ff7d74);--field:light-dark(#fff,#241d10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+h1,h2,.big{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:24px}p{margin:0}
+main,.in{max-width:760px;margin:auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);padding:0 14px}
+button{cursor:pointer;font-weight:600}
+input,select{width:100%}
+:focus-visible{outline:3px solid #1c62d1;outline-offset:2px}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sun);color:#1c1710;padding:22px 0 26px}
+header h1{font-size:36px}
+.poster{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-top:14px}
+#each{font-size:clamp(68px,22vw,116px);color:var(--red);line-height:.95}
+.poster p{font-weight:800;font-size:18px}
+#live{font-weight:600;font-size:14px;margin-top:4px}
+#warn{background:#1c1710;color:#fff;padding:12px 0;font-weight:600}
+#who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+#who button{background:transparent;border-color:#1c1710;color:#1c1710}
+#who button[aria-pressed=true]{background:#1c1710;color:var(--sun)}
+</style>
+<div id="warn" role="status" hidden><div class="in" id="warnt"></div></div>
+<header><div class="in">
+<h1>Compra da Costco</h1>
+<p id="live">Conectando à lista…</p>
+<div class="poster"><div><p>Dá pra cada um</p><div class="big" id="each">$0.00</div></div><p id="prog"></p></div>
+<div id="who"><span>Quem é você?</span></div>
+</div></header>
+<main>
+<style>
+#add{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;padding:22px 0 12px}
+#add h2,#add .go{grid-column:1/-1}
+.sug{display:flex;gap:8px;overflow-x:auto;padding:4px 0 16px}.sug button{flex:none}
+.sug span{color:var(--redt)}
+section h2{margin:22px 0 4px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tick{width:44px;padding:0;font-size:22px;line-height:1}
+.row.got .tick{background:var(--sun);border-color:var(--sun);color:#1c1710}
+.row.got .name{text-decoration:line-through;color:var(--soft)}
+.name{border:0;background:none;padding:0;text-align:start;width:100%;font-weight:600;line-height:1.3}
+.name small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.r{text-align:end}.r .big{font-size:23px;color:var(--redt)}
+.q{display:flex;align-items:center;gap:2px;justify-content:end}.q button{width:44px;padding:0;font-size:20px}.q b{min-width:26px;text-align:center}
+</style>
+<form id="add"><h2>Adicionar item</h2>
+<input id="nm" aria-label="Nome do item" placeholder="O que falta?" maxlength="80" autocomplete="off">
+<input id="pr" aria-label="Preço em dólar" placeholder="Preço $" inputmode="decimal" autocomplete="off">
+<button class="go">Colocar na lista</button></form>
+<div class="sug" id="sug" aria-label="Sugestões com preço"></div>
+<div id="list"></div>
+<style>
+.menu{margin:34px 0 10px}.menu dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:10px 0}.menu dt{font-weight:800}.menu dd{margin:0}
+.note{color:var(--soft);font-size:14px;margin:14px 0}
+</style>
+<div class="menu"><h2>O que essa lista rende</h2>
+<dl><dt>Seg janta</dt><dd>Frango assado pronto, arroz e salada</dd>
+<dt>Ter marmita</dt><dd>Carne moída, arroz e feijão (faz hoje à noite)</dd>
+<dt>Ter janta</dt><dd>Macarrão à bolonhesa com queijo</dd>
+<dt>Qua marmita</dt><dd>Frango grelhado, arroz, feijão e legumes</dd>
+<dt>Qua janta</dt><dd>Frango assado com batata e salada</dd>
+<dt>Qui marmita</dt><dd>Carne moída com batata, arroz e feijão</dd>
+<dt>Qui janta</dt><dd>Frango refogado com legumes e arroz</dd>
+<dt>Café</dt><dd>Ter a qui, 3 pessoas: ovos, pão com manteiga, banana e leite</dd></dl>
+<p>O peito de frango é congelado: passe pra geladeira hoje. Se a carne moída não for toda usada até quarta, congele o resto.</p>
+<p class="note">Preços aproximados de 2026, levantados na internet em 28/12, sem imposto. Variam por loja: toque no nome do item pra corrigir pelo preço da prateleira.</p>
+<button id="copy">Copiar lista em texto</button></div>
+</main>
+<style>
+#bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);padding:12px 0 max(12px,env(safe-area-inset-bottom));z-index:2}
+#bar .in{display:flex;gap:14px;align-items:center;justify-content:space-between}
+#bar .big{font-size:28px}#bar small{display:block;color:var(--soft);font-size:14px}
+#bar .go{min-height:52px;font-size:17px}
+#toast{position:fixed;inset:auto 16px 96px;max-width:480px;margin:auto;background:#1c1710;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:3}
+#toast button{background:var(--sun);color:#1c1710;border:0}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(460px,calc(100vw - 24px));padding:22px;max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog form,dialog>div{display:grid;gap:12px}dialog label{display:grid;gap:4px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#done{background:var(--sun);color:#1c1710}#done button{background:#fff;color:#1c1710;border-color:#1c1710}
+#dtot{font-size:clamp(56px,17vw,84px);color:var(--red)}
+#dsplit div{display:flex;justify-content:space-between;padding:9px 0;border-top:1.5px solid #1c171033;font-weight:800;font-size:18px}
+</style>
+<div id="bar"><div class="in"><div><small>Total da lista</small><div class="big" id="tot">$0.00</div></div><button class="go" id="fin">Finalizar compra</button></div></div>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Desfazer</button></div>
+<dialog id="edit" aria-label="Editar item"><form id="ef"><h2>Editar item</h2>
+<label>Nome<input id="en" maxlength="80"></label>
+<div class="two"><label>Preço cada ($)<input id="ep" inputmode="decimal"></label><label>Quantidade<input id="eq" inputmode="numeric"></label></div>
+<button class="go">Salvar</button><div class="two"><button type="button" id="ex">Remover</button><button type="button" id="ec">Cancelar</button></div></form></dialog>
+<dialog id="ask" aria-label="Finalizar compra"><form id="af"><h2>Finalizar compra</h2>
+<p id="am"></p>
+<label id="al">O que entra na conta<select id="as"></select></label>
+<label>Total da nota, se já passou no caixa ($)<input id="ar" inputmode="decimal" placeholder="Opcional, já com imposto"></label>
+<button class="go">Finalizar e dividir por 4</button><button type="button" id="ac">Voltar pra lista</button></form></dialog>
+<dialog id="done" aria-label="Resultado da compra"><div><h2>Compra finalizada</h2>
+<div><p id="dl"></p><div class="big" id="dtot"></div></div>
+<div id="dsplit"></div>
+<button id="dc">Copiar resultado</button><button id="dr">Reabrir a lista</button><button id="dx">Fechar</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),P=['Pedro','Isa','Alyne','Luciano'],
+CATS=['Carnes','Mercearia','Verduras e legumes','Café da manhã','Outros'],
+SUG=[['Café moído, 40 oz',18.49,3],['Suco de laranja, 2 garrafas',10.99,3],['Iogurte grego, 48 oz',7.39,3],['Bacon, 3 lb',12.99,3],['Cereal, 2 pacotes',6.89,3],['Pasta de amendoim, 2 potes',11.99,3],['Cenourinha, 4 lb',6.29,2],['Abacate, 6 un',5.49,2],['Óleo, 2 garrafas',14.99,1],['Pizza congelada, 4 un',14.99,1],['Papel toalha, 12 rolos',20.79,4],['Detergente, 90 oz',7.99,4]],
+usd=c=>'$'+(c/100).toFixed(2),
+num=s=>{s=String(s).replace(/[^\d.,]/g,'');if(s.includes(',')&&!s.includes('.'))s=s.replace(',','.');s=s.replace(/,/g,'');const n=parseFloat(s);return isFinite(n)?n:0},
+cents=s=>Math.min(1e7,Math.round(num(s)*100));
+let db=null,me='',items=new Map(),ready=false,fin=null,last='',editing='',undo=null,tm;
+const pend=new Map(),busy=new Set(),rows=new Map();
+try{me=localStorage.getItem('costco-eu')||''}catch{}
+const warn=t=>{$('warn').hidden=!t;$('warnt').textContent=t||''};
+const fail=e=>{console.error(e);warn('Não salvou. Tenta de novo.')};
+const toast=(t,u)=>{$('tt').textContent=t;undo=u||null;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,5000)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copiado. É só colar no WhatsApp.')}catch{toast('Não consegui copiar neste aparelho.')}};
+const line=i=>(+i.price||0)*(+i.qty||0),sum=a=>a.reduce((s,i)=>s+line(i),0),all=()=>[...items.values()];
+
+P.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{me=n;try{localStorage.setItem('costco-eu',n)}catch{}whoami()};$('who').append(b)});
+const whoami=()=>document.querySelectorAll('#who button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===me));whoami();
+
+CATS.forEach((c,k)=>{const s=document.createElement('section');s.hidden=true;s.id='c'+k;const h=document.createElement('h2');h.textContent=c;s.append(h);$('list').append(s)});
+
+function row(id){
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML='<button class="tick" type="button"></button><button class="name" type="button"><span></span><small></small></button><div class="r"><div class="big"></div><div class="q"><button type="button" aria-label="Diminuir">−</button><b></b><button type="button" aria-label="Aumentar">+</button></div></div>';
+ const [t,n]=d.children,[m,p]=d.querySelectorAll('.q button');
+ t.onclick=()=>patch(id,{got:!items.get(id).got});
+ n.onclick=()=>{const i=items.get(id);editing=id;$('en').value=i.name;$('ep').value=(i.price/100).toFixed(2);$('eq').value=i.qty;$('edit').showModal()};
+ m.onclick=()=>{const q=items.get(id).qty;q>1?patch(id,{qty:q-1}):drop(id)};
+ p.onclick=()=>patch(id,{qty:Math.min(99,items.get(id).qty+1)});
+ return d}
+function draw(){
+ const a=all(),t=sum(a),g=a.filter(i=>i.got).length;
+ $('tot').textContent=usd(t);$('each').textContent=usd(Math.round(t/4));
+ $('prog').textContent=a.length?g+' de '+a.length+' no carrinho':'';
+ for(const [id,d] of rows)if(!items.has(id)){d.remove();rows.delete(id)}
+ for(const [id,i] of [...items].sort((x,y)=>(x[1].at||0)-(y[1].at||0))){
+  let d=rows.get(id);if(!d){d=row(id);rows.set(id,d)}
+  const s=$('c'+(CATS[i.cat]?i.cat:4));if(d.parentNode!==s)s.append(d);
+  d.classList.toggle('got',!!i.got);
+  const k=d.children[0];k.textContent=i.got?'✓':'';k.setAttribute('aria-label','No carrinho: '+i.name);k.setAttribute('aria-pressed',!!i.got);
+  d.querySelector('.name span').textContent=i.name;
+  d.querySelector('small').textContent=[i.price?usd(i.price)+' cada':'sem preço, toque pra colocar',i.by&&'por '+i.by].filter(Boolean).join(' · ');
+  d.querySelector('.r .big').textContent=usd(line(i));d.querySelector('b').textContent=i.qty}
+ CATS.forEach((c,k)=>$('c'+k).hidden=$('c'+k).children.length<2);
+ $('sug').querySelectorAll('button').forEach(b=>b.hidden=a.some(i=>i.name===b.dataset.n))}
+async function flush(id){
+ if(busy.has(id))return;busy.add(id);
+ try{while(pend.has(id)){const c=pend.get(id);await new Promise(r=>setTimeout(r,250));const v={...pend.get(id)};await db.doc('items/'+id).update(v);
+  const n=pend.get(id);if(n&&Object.keys(n).every(k=>n[k]===v[k]))pend.delete(id)}warn('')}
+ catch(e){pend.delete(id);fail(e)}finally{busy.delete(id)}}
+function patch(id,c){if(!db||!items.has(id))return;items.set(id,{...items.get(id),...c});pend.set(id,{...pend.get(id),...c});draw();flush(id)}
+async function put(id,i){if(!db||!ready)return toast('Espera a lista carregar.');try{await db.doc('items/'+id).set(i);warn('');return true}catch(e){fail(e)}}
+async function drop(id){const i={...items.get(id)};pend.delete(id);try{await db.doc('items/'+id).delete();toast('Tirado: '+i.name,()=>put(id,i))}catch(e){fail(e)}}
+const add=(name,price,cat)=>put('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{name,price,cat,qty:1,got:false,by:me,at:Date.now()});
+
+SUG.forEach(([n,p,c])=>{const b=document.createElement('button');b.type='button';b.dataset.n=n;b.append('+ '+n+' ');const s=document.createElement('span');s.textContent='$'+p.toFixed(2);b.append(s);b.onclick=async()=>{b.disabled=true;if(await add(n,Math.round(p*100),c))toast('Na lista: '+n);b.disabled=false};$('sug').append(b)});
+$('add').onsubmit=async e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return $('nm').focus();if(await add(n,cents($('pr').value),4)){$('nm').value=$('pr').value='';toast('Na lista: '+n)}};
+$('tu').onclick=()=>{$('toast').hidden=true;undo&&undo()};
+$('ef').onsubmit=e=>{e.preventDefault();patch(editing,{name:$('en').value.trim()||items.get(editing)?.name||'Item',price:cents($('ep').value),qty:Math.max(1,Math.min(99,Math.round(num($('eq').value))||1))});$('edit').close()};
+$('ex').onclick=()=>{$('edit').close();if(items.has(editing))drop(editing)};$('ec').onclick=()=>$('edit').close();
+$('copy').onclick=()=>copy('Compra da Costco\n'+all().map(i=>(i.got?'✓ ':'- ')+i.qty+'x '+i.name+': '+usd(line(i))).join('\n')+'\nTotal: '+usd(sum(all()))+' | Cada um: '+usd(Math.round(sum(all())/4)));
+
+$('fin').onclick=()=>{
+ if(fin)return show();const a=all(),g=a.filter(i=>i.got);if(!a.length)return toast('A lista está vazia.');
+ const mix=g.length&&g.length<a.length;$('al').hidden=!mix;
+ $('as').replaceChildren(new Option('Só o que está no carrinho: '+usd(sum(g)),'got'),new Option('A lista toda: '+usd(sum(a)),'all'));$('as').value=mix?'got':'all';
+ $('am').textContent=mix?(a.length-g.length)+' itens ainda não foram marcados no carrinho.':'Total da lista: '+usd(sum(a))+'. Todo mundo conectado vai ver o resultado.';
+ $('ar').value='';$('ask').showModal()};
+$('ac').onclick=()=>$('ask').close();
+$('af').onsubmit=async e=>{e.preventDefault();if(!db)return;const a=all().filter(i=>$('as').value==='all'||i.got),r=cents($('ar').value);
+ try{await db.doc('state/compra').set({done:true,total:r||sum(a),nota:!!r,n:a.length,by:me,at:Date.now()});$('ask').close()}catch(x){$('ask').close();fail(x)}};
+const parts=t=>P.map((n,k)=>[n,Math.floor(t/4)+(k<t%4?1:0)]);
+function show(){
+ $('dl').textContent=fin.nota?'Total da nota':'Total de '+fin.n+' itens (sem imposto)';$('dtot').textContent=usd(fin.total);
+ $('dsplit').replaceChildren(...parts(fin.total).map(([n,v])=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');x.textContent=n;y.textContent=usd(v);d.append(x,y);return d}));
+ if(!$('done').open)$('done').showModal()}
+$('dx').onclick=()=>$('done').close();
+$('dc').onclick=()=>{const t='Compra da Costco: '+usd(fin.total)+'\n'+parts(fin.total).map(([n,v])=>n+': '+usd(v)).join('\n');$('done').close();copy(t)};
+$('dr').onclick=async()=>{try{await db.doc('state/compra').set({done:false,at:Date.now()});$('done').close()}catch(e){$('done').close();fail(e)}};
+
+// Dados ao vivo: cada item é uma mensagem MQTT retida; a mudança mais nova vence.
+// Dois servidores públicos ao mesmo tempo, caso um caia. Tudo fica guardado também no aparelho.
+const ROOT='tioodeku-compra-7f3kq92xw/v1/',KEY='costco-lista-v1',
+BROKERS=window.BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],
+SEED=[["Frango assado pronto (janta de hoje)", 499, 0], ["Peito de frango congelado, 6,5 lb", 1899, 0], ["Carne moída, cerca de 6 lb", 3660, 0], ["Arroz branco, saco de 25 lb", 2349, 1], ["Feijão preto, 8 latas", 989, 1], ["Espaguete, 8 pacotes", 999, 1], ["Tomate Campari, 2 lb (molho e salada)", 699, 2], ["Batata, saco de 10 lb", 689, 2], ["Alface romana, 5 un", 469, 2], ["Legumes congelados, 5 lb", 899, 2], ["Ovos, 5 dúzias", 939, 3], ["Pão de forma, 2 pacotes", 449, 3], ["Banana, 3 lb", 149, 3], ["Leite integral, pacote", 1099, 3], ["Manteiga, 4 lb", 949, 3], ["Queijo cheddar ralado, 2,5 lb", 1399, 3]];
+const store=new Map(),subs=[],clients=[];
+SEED.forEach(([name,price,cat],k)=>store.set('items/s'+String(k+1).padStart(2,'0'),{u:1,v:{name,price,cat,qty:1,got:false,by:'',at:k+1}}));
+const int=(x,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(+x)||0)),str=(x,n)=>String(x??'').slice(0,n);
+function clean(p,r){
+ if(!r||!Number.isFinite(r.u)||r.u>Date.now()+864e5)return null;const v=r.v;if(v===null)return{u:r.u,v};if(typeof v!=='object')return null;
+ if(/^items\/[a-z0-9]{1,30}$/.test(p))return{u:r.u,v:{name:str(v.name,80)||'Item',price:int(v.price,0,1e7),qty:int(v.qty,1,99),cat:int(v.cat,0,4),got:!!v.got,by:str(v.by,20),at:+v.at||0}};
+ if(p==='state/compra')return{u:r.u,v:{done:!!v.done,total:int(v.total,0,1e9),nota:!!v.nota,n:int(v.n,0,999),by:str(v.by,20),at:+v.at||0}};
+ return null}
+try{for(const [p,r] of JSON.parse(localStorage.getItem(KEY)||'[]')){const c=clean(p,r);if(c)store.set(p,c)}}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify([...store].filter(([,r])=>r.u>1)))}catch{}};
+let em;const emit=()=>{clearTimeout(em);em=setTimeout(()=>subs.forEach(f=>f()),30)};
+const send=(c,p)=>{if(c.connected)c.publish(ROOT+p,JSON.stringify(store.get(p)),{qos:1,retain:true})};
+function write(p,v){store.set(p,{u:Math.max(Date.now(),(store.get(p)?.u||0)+1),v});keep();emit();clients.forEach(c=>send(c,p))}
+const snap=(id,v)=>({id,exists:!!v,data:()=>v||undefined});
+const api={doc:p=>({set:async v=>write(p,v),update:async v=>{const o=store.get(p)?.v;if(o)write(p,{...o,...v})},delete:async()=>write(p,null),
+  onSnapshot:f=>{const g=()=>f(snap(p,store.get(p)?.v));subs.push(g);g()}}),
+ collection:c=>({onSnapshot:f=>{const g=()=>f({docs:[...store].filter(([p,r])=>p.startsWith(c+'/')&&r.v).map(([p,r])=>snap(p.slice(c.length+1),r.v))});subs.push(g);g()}})};
+function status(){
+ const on=clients.some(c=>c.connected);
+ $('live').textContent=on?'Ao vivo: o que um muda aparece pra todos':'Sem conexão: suas mudanças ficam guardadas aqui e sobem quando voltar'}
+function join(url){
+ const c=mqtt.connect(url,{clientId:'cc'+Math.random().toString(16).slice(2,12),reconnectPeriod:2500,connectTimeout:8000,keepalive:30,resubscribe:false,queueQoSZero:false});
+ let seen=new Map();clients.push(c);
+ c.on('connect',()=>{seen=new Map();status();c.subscribe(ROOT+'#',{qos:1},()=>setTimeout(()=>{for(const [p,r] of store)if(r.u>1&&(seen.get(p)||0)<r.u)send(c,p)},2500))});
+ c.on('message',(t,m)=>{const p=t.slice(ROOT.length);let r;try{r=clean(p,JSON.parse(m.toString()))}catch{return}if(!r||(!store.has(p)&&store.size>400))return;
+  seen.set(p,r.u);if(r.u>(store.get(p)?.u||0)){store.set(p,r);pend.delete(p.slice(6));keep();emit()}});
+ c.on('close',status);c.on('error',e=>console.warn(url,e.message))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)clients.forEach(c=>{if(!c.connected)c.reconnect()})});
+
+db=api;ready=true;
+db.collection('items').onSnapshot(s=>{items=new Map(s.docs.map(d=>[d.id,{...d.data(),...pend.get(d.id)}]));draw()});
+db.doc('state/compra').onSnapshot(s=>{const d=s.exists?s.data():null;fin=d?.done?d:null;$('fin').textContent=fin?'Ver resultado':'Finalizar compra';
+ if(fin&&last!==fin.at){last=fin.at;for(const x of['ask','edit'])if($(x).open)$(x).close();show()}if(!fin&&$('done').open)$('done').close()});
+if(window.mqtt)BROKERS.forEach(join);else warn('Não carregou a parte ao vivo. Confira a internet e abra o link de novo.');
+}
+</script></body></html>
