@@ -223,6 +223,7 @@ function join(url){
   seen.set(p,r.u);if(r.u>(store.get(p)?.u||0)){store.set(p,r);pend.delete(p.slice(6));keep();emit()}});
  c.on('close',status);c.on('error',e=>console.warn(url,e.message))}
 // Reserva por HTTPS comum (ntfy.sh), pra redes que bloqueiam WebSocket. Guarda 12 h de histórico.
+const cut=ms=>{const a=new AbortController();setTimeout(()=>a.abort(),ms);return a.signal};
 function joinHttp(base){
  const url=base+'/tioodeku-compra-7f3kq92xw-v1',q=new Set(),seen=new Map();let tm,es,sending=false;
  const c={connected:false,push(p){q.add(p);clearTimeout(tm);tm=setTimeout(go,700)},reconnect(){if(!es||es.readyState===2)open()}};clients.push(c);
@@ -230,8 +231,8 @@ function joinHttp(base){
   if(sending||!q.size)return;sending=true;const ps=[],a=[];let n=0;
   for(const p of q){const m=[p,store.get(p)],l=new TextEncoder().encode(JSON.stringify(m)).length+1;if(a.length&&n+l>1500)break;n+=l;ps.push(p);a.push(m)}
   ps.forEach(p=>q.delete(p));let ok=false;
-  try{ok=(await fetch(url,{method:'POST',body:JSON.stringify(a)})).ok}catch{}
-  if(!ok)try{ok=(await fetch(url+'/publish?message='+encodeURIComponent(JSON.stringify(a)),{cache:'no-store'})).ok}catch{}
+  try{ok=(await fetch(url,{method:'POST',body:JSON.stringify(a),signal:cut(5000)})).ok}catch{}
+  if(!ok)try{ok=(await fetch(url+'/publish?message='+encodeURIComponent(JSON.stringify(a)),{cache:'no-store',signal:cut(8000)})).ok}catch{}
   sending=false;if(!ok)ps.forEach(p=>q.add(p));if(q.size)tm=setTimeout(go,ok?300:6000)}
  function open(){
   es?.close();es=new EventSource(url+'/sse?since=all');
