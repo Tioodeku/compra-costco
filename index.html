@@ -228,9 +228,10 @@ function joinHttp(base){
  const c={connected:false,push(p){q.add(p);clearTimeout(tm);tm=setTimeout(go,700)},reconnect(){if(!es||es.readyState===2)open()}};clients.push(c);
  async function go(){
   if(sending||!q.size)return;sending=true;const ps=[],a=[];let n=0;
-  for(const p of q){const m=[p,store.get(p)],l=new TextEncoder().encode(JSON.stringify(m)).length+1;if(a.length&&n+l>3500)break;n+=l;ps.push(p);a.push(m)}
+  for(const p of q){const m=[p,store.get(p)],l=new TextEncoder().encode(JSON.stringify(m)).length+1;if(a.length&&n+l>1500)break;n+=l;ps.push(p);a.push(m)}
   ps.forEach(p=>q.delete(p));let ok=false;
   try{ok=(await fetch(url,{method:'POST',body:JSON.stringify(a)})).ok}catch{}
+  if(!ok)try{ok=(await fetch(url+'/publish?message='+encodeURIComponent(JSON.stringify(a)),{cache:'no-store'})).ok}catch{}
   sending=false;if(!ok)ps.forEach(p=>q.add(p));if(q.size)tm=setTimeout(go,ok?300:6000)}
  function open(){
   es?.close();es=new EventSource(url+'/sse?since=all');
