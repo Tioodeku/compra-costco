@@ -192,7 +192,7 @@ $('dr').onclick=async()=>{try{await db.doc('state/compra').set({done:false,at:Da
 
 // Dados ao vivo: cada item é uma mensagem MQTT retida; a mudança mais nova vence.
 // Três servidores públicos ao mesmo tempo, caso um caia ou a rede bloqueie a porta. Tudo fica guardado também no aparelho.
-const ROOT='tioodeku-compra-7f3kq92xw/v1/',KEY='costco-lista-v1',
+const ROOT='tioodeku-compra-7f3kq92xw/v2/',KEY='costco-lista-v2',
 BROKERS=window.BROKERS||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],
 SEED=[["Frango assado pronto (janta de hoje)", 499, 0], ["Peito de frango congelado, 6,5 lb", 1899, 0], ["Carne moída, cerca de 6 lb", 3660, 0], ["Arroz branco, saco de 25 lb", 2349, 1], ["Feijão preto, 8 latas", 989, 1], ["Espaguete, 8 pacotes", 999, 1], ["Tomate Campari, 2 lb (molho e salada)", 699, 2], ["Batata, saco de 10 lb", 689, 2], ["Alface romana, 5 un", 469, 2], ["Legumes congelados, 5 lb", 899, 2], ["Ovos, 5 dúzias", 939, 3], ["Pão de forma, 2 pacotes", 449, 3], ["Banana, 3 lb", 149, 3], ["Leite integral, pacote", 1099, 3], ["Manteiga, 4 lb", 949, 3], ["Queijo cheddar ralado, 2,5 lb", 1399, 3]];
 const store=new Map(),subs=[],clients=[];
@@ -213,7 +213,7 @@ const api={doc:p=>({set:async v=>write(p,v),update:async v=>{const o=store.get(p
   onSnapshot:f=>{const g=()=>f(snap(p,store.get(p)?.v));subs.push(g);g()}}),
  collection:c=>({onSnapshot:f=>{const g=()=>f({docs:[...store].filter(([p,r])=>p.startsWith(c+'/')&&r.v).map(([p,r])=>snap(p.slice(c.length+1),r.v))});subs.push(g);g()}})};
 function status(){
- const on=clients.some(c=>c.connected);
+ const on=clients.some(c=>c.connected&&!c.bad);
  $('live').textContent=on?'Ao vivo: o que um muda aparece pra todos':'Sem conexão: suas mudanças ficam guardadas aqui e sobem quando voltar'}
 function join(url){
  const c=mqtt.connect(url,{clientId:'cc'+Math.random().toString(16).slice(2,12),reconnectPeriod:2500,connectTimeout:8000,keepalive:30,resubscribe:false,queueQoSZero:false});
@@ -225,15 +225,15 @@ function join(url){
 // Reserva por HTTPS comum (ntfy.sh), pra redes que bloqueiam WebSocket. Guarda 12 h de histórico.
 const cut=ms=>{const a=new AbortController();setTimeout(()=>a.abort(),ms);return a.signal};
 function joinHttp(base){
- const url=base+'/tioodeku-compra-7f3kq92xw-v1',q=new Set(),seen=new Map();let tm,es,sending=false;
+ const url=base+'/tioodeku-compra-7f3kq92xw-v2',q=new Set(),seen=new Map();let tm,es,sending=false;
  const c={connected:false,push(p){q.add(p);clearTimeout(tm);tm=setTimeout(go,700)},reconnect(){if(!es||es.readyState===2)open()}};clients.push(c);
  async function go(){
   if(sending||!q.size)return;sending=true;const ps=[],a=[];let n=0;
   for(const p of q){const m=[p,store.get(p)],l=new TextEncoder().encode(JSON.stringify(m)).length+1;if(a.length&&n+l>1500)break;n+=l;ps.push(p);a.push(m)}
-  ps.forEach(p=>q.delete(p));let ok=false;
-  try{ok=(await fetch(url,{method:'POST',body:JSON.stringify(a),signal:cut(5000)})).ok}catch{}
-  if(!ok)try{ok=(await fetch(url+'/publish?message='+encodeURIComponent(JSON.stringify(a)),{cache:'no-store',signal:cut(8000)})).ok}catch{}
-  sending=false;if(!ok)ps.forEach(p=>q.add(p));if(q.size)tm=setTimeout(go,ok?300:6000)}
+  ps.forEach(p=>q.delete(p));let ok=false,why='';
+  try{const x=await fetch(url,{method:'POST',body:JSON.stringify(a),signal:cut(5000)});ok=x.ok;why=x.status}catch(e){why=e.name}
+  if(!ok)try{ok=(await fetch(url+'/publish?message='+encodeURIComponent(JSON.stringify(a)),{cache:'no-store',signal:cut(8000)})).ok}catch(e){why+=' '+e.name}
+  sending=false;c.bad=!ok;if(ok)warn('');else if(!clients.some(k=>k!==c&&k.connected))warn('Suas mudanças ainda não chegaram aos outros. Tentando de novo… ('+why+')');status();if(!ok)ps.forEach(p=>q.add(p));if(q.size)tm=setTimeout(go,ok?300:6000)}
  function open(){
   es?.close();es=new EventSource(url+'/sse?since=all');
   es.onopen=()=>{c.connected=true;status();setTimeout(()=>{for(const [p,r] of store)if(r.u>1&&(seen.get(p)||0)<r.u)c.push(p)},3000)};
