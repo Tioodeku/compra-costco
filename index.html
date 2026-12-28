@@ -191,9 +191,9 @@ $('dc').onclick=()=>{const t='Compra da Costco: '+usd(fin.total)+'\n'+parts(fin.
 $('dr').onclick=async()=>{try{await db.doc('state/compra').set({done:false,at:Date.now()});$('done').close()}catch(e){$('done').close();fail(e)}};
 
 // Dados ao vivo: cada item é uma mensagem MQTT retida; a mudança mais nova vence.
-// Dois servidores públicos ao mesmo tempo, caso um caia. Tudo fica guardado também no aparelho.
+// Três servidores públicos ao mesmo tempo, caso um caia ou a rede bloqueie a porta. Tudo fica guardado também no aparelho.
 const ROOT='tioodeku-compra-7f3kq92xw/v1/',KEY='costco-lista-v1',
-BROKERS=window.BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],
+BROKERS=window.BROKERS||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],
 SEED=[["Frango assado pronto (janta de hoje)", 499, 0], ["Peito de frango congelado, 6,5 lb", 1899, 0], ["Carne moída, cerca de 6 lb", 3660, 0], ["Arroz branco, saco de 25 lb", 2349, 1], ["Feijão preto, 8 latas", 989, 1], ["Espaguete, 8 pacotes", 999, 1], ["Tomate Campari, 2 lb (molho e salada)", 699, 2], ["Batata, saco de 10 lb", 689, 2], ["Alface romana, 5 un", 469, 2], ["Legumes congelados, 5 lb", 899, 2], ["Ovos, 5 dúzias", 939, 3], ["Pão de forma, 2 pacotes", 449, 3], ["Banana, 3 lb", 149, 3], ["Leite integral, pacote", 1099, 3], ["Manteiga, 4 lb", 949, 3], ["Queijo cheddar ralado, 2,5 lb", 1399, 3]];
 const store=new Map(),subs=[],clients=[];
 SEED.forEach(([name,price,cat],k)=>store.set('items/s'+String(k+1).padStart(2,'0'),{u:1,v:{name,price,cat,qty:1,got:false,by:'',at:k+1}}));
