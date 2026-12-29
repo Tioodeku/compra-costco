@@ -41,6 +41,16 @@ header h1{font-size:36px}
 </div></header>
 <main>
 <style>
+#scan{padding:22px 0 6px;display:grid;gap:10px}
+#scan label{display:grid;place-items:center;min-height:56px;border-radius:12px;background:var(--red);color:#fff;font-weight:800;font-size:18px;cursor:pointer;text-align:center;padding:8px 14px}
+#scan input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}#scan label:focus-within{outline:3px solid #1c62d1;outline-offset:2px}
+#scan small{color:var(--soft);font-size:14px}
+</style>
+<div id="scan"><h2>Já comprou? Fotografe a nota</h2>
+<label><span id="st">Tirar ou escolher foto</span><input type="file" id="ph" accept="image/*" multiple></label>
+<small>O celular lê os itens e o total, você confere, e a conta sai dividida por 4 pra todos. Nota comprida? Escolha mais de uma foto, na ordem.</small>
+<button type="button" id="pt">Colar o texto da nota</button></div>
+<style>
 #add{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;padding:22px 0 12px}
 #add h2,#add .go{grid-column:1/-1}
 .sug{display:flex;gap:8px;overflow-x:auto;padding:4px 0 16px}.sug button{flex:none}
@@ -104,17 +114,34 @@ dialog form,dialog>div{display:grid;gap:12px}dialog label{display:grid;gap:4px;f
 <label id="al">O que entra na conta<select id="as"></select></label>
 <label>Total da nota, se já passou no caixa ($)<input id="ar" inputmode="decimal" placeholder="Opcional, já com imposto"></label>
 <button class="go">Finalizar e dividir por 4</button><button type="button" id="ac">Voltar pra lista</button></form></dialog>
+<style>
+#rv{width:min(560px,calc(100vw - 16px));padding:18px}
+#ri .ln{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:6px;margin-bottom:6px}#ri input{padding:0 10px}#ri input+input{text-align:end}#ri button{padding:0;font-size:20px}
+#rm{border-radius:10px;padding:10px 12px;font-weight:600;background:var(--sun);color:#1c1710}#rm.no{background:var(--red);color:#fff}
+#rp img{width:100%;display:block;border-radius:8px;margin-top:8px}
+textarea{font:inherit;width:100%;min-height:200px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:inherit;padding:10px}
+#dit{max-height:34vh;overflow:auto}#dit div{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+</style>
+<dialog id="pd" aria-label="Colar texto da nota"><form id="pf"><h2>Colar o texto da nota</h2><p>No iPhone: abra a foto da nota, segure o dedo no texto, toque em Selecionar Tudo e em Copiar. Depois cole aqui.</p><textarea id="px" aria-label="Texto da nota"></textarea><button class="go">Ler texto</button><button type="button" id="pc">Cancelar</button></form></dialog>
+<dialog id="rv" aria-label="Conferir a nota"><form id="rf"><h2>Confira a nota</h2>
+<p id="rm" role="status"></p>
+<details id="rp"><summary>Ver a foto</summary><div id="ro"></div></details>
+<div id="ri"></div><button type="button" id="ra">+ Item que faltou</button>
+<div class="two"><label>Imposto ($)<input id="rx" inputmode="decimal"></label><label>Total da nota ($)<input id="rt" inputmode="decimal"></label></div>
+<button class="go">Confirmar e dividir por 4</button><button type="button" id="rc">Cancelar</button></form></dialog>
 <dialog id="done" aria-label="Resultado da compra"><div><h2>Compra finalizada</h2>
 <div><p id="dl"></p><div class="big" id="dtot"></div></div>
 <div id="dsplit"></div>
+<details id="dd" hidden><summary id="ds"></summary><div id="dit"></div></details>
 <button id="dc">Copiar resultado</button><button id="dr">Reabrir a lista</button><button id="dx">Fechar</button></div></dialog>
+<script src="nota.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),P=['Pedro','Isa','Alyne','Luciano'],
 CATS=['Carnes','Mercearia','Verduras e legumes','Café da manhã','Outros'],
 SUG=[['Café moído, 40 oz',18.49,3],['Suco de laranja, 2 garrafas',10.99,3],['Iogurte grego, 48 oz',7.39,3],['Bacon, 3 lb',12.99,3],['Cereal, 2 pacotes',6.89,3],['Pasta de amendoim, 2 potes',11.99,3],['Cenourinha, 4 lb',6.29,2],['Abacate, 6 un',5.49,2],['Óleo, 2 garrafas',14.99,1],['Pizza congelada, 4 un',14.99,1],['Papel toalha, 12 rolos',20.79,4],['Detergente, 90 oz',7.99,4]],
-usd=c=>'$'+(c/100).toFixed(2),
+usd=c=>(c<0?'-':'')+'$'+(Math.abs(c)/100).toFixed(2),
 num=s=>{s=String(s).replace(/[^\d.,]/g,'');if(s.includes(',')&&!s.includes('.'))s=s.replace(',','.');s=s.replace(/,/g,'');const n=parseFloat(s);return isFinite(n)?n:0},
 cents=s=>Math.min(1e7,Math.round(num(s)*100));
 let db=null,me='',items=new Map(),ready=false,fin=null,last='',editing='',undo=null,tm;
@@ -183,12 +210,36 @@ $('af').onsubmit=async e=>{e.preventDefault();if(!db)return;const a=all().filter
  try{await db.doc('state/compra').set({done:true,total:r||sum(a),nota:!!r,n:a.length,by:me,at:Date.now()});$('ask').close()}catch(x){$('ask').close();fail(x)}};
 const parts=t=>P.map((n,k)=>[n,Math.floor(t/4)+(k<t%4?1:0)]);
 function show(){
+ const it=fin.it||[],two=(a,b)=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');x.textContent=a;y.textContent=usd(b);d.append(x,y);return d};
+ $('dd').hidden=!it.length;$('ds').textContent='Ver os '+it.length+' itens da nota';$('dit').replaceChildren(...it.map(i=>two(i[0],i[1])),...(fin.tax?[two('Imposto',fin.tax)]:[]));
  $('dl').textContent=fin.nota?'Total da nota':'Total de '+fin.n+' itens (sem imposto)';$('dtot').textContent=usd(fin.total);
  $('dsplit').replaceChildren(...parts(fin.total).map(([n,v])=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');x.textContent=n;y.textContent=usd(v);d.append(x,y);return d}));
  if(!$('done').open)$('done').showModal()}
 $('dx').onclick=()=>$('done').close();
 $('dc').onclick=()=>{const t='Compra da Costco: '+usd(fin.total)+'\n'+parts(fin.total).map(([n,v])=>n+': '+usd(v)).join('\n');$('done').close();copy(t)};
 $('dr').onclick=async()=>{try{await db.doc('state/compra').set({done:false,at:Date.now()});$('done').close()}catch(e){$('done').close();fail(e)}};
+
+// Nota por foto: lê, mostra pra conferir e só então grava pra todos.
+let pic=[];
+const signed=v=>(/-/.test(v)?-1:1)*cents(v),lns=()=>[...document.querySelectorAll('#ri .ln')].map(d=>[d.children[0].value.trim(),signed(d.children[1].value)]).filter(i=>i[1]);
+function check(){const s=lns().reduce((a,i)=>a+i[1],0),x=cents($('rx').value),t=cents($('rt').value),d=t-s-x,ok=t&&Math.abs(d)<2;
+ $('rm').className=ok?'':'no';$('rm').textContent=!t?'Não achei o total. Digite o total da nota aí embaixo.':ok?'Tudo bate: itens + imposto = '+usd(t)+'. Dá '+usd(Math.round(t/4))+' pra cada um.':'Os itens somam '+usd(s+x)+' com imposto e o total é '+usd(t)+'. '+(d>0?'Faltam ':'Sobram ')+usd(Math.abs(d))+': confira com a nota. A divisão usa o total.'}
+function ln(n,c,e){const d=document.createElement('div');d.className='ln';const a=document.createElement('input'),b=document.createElement('input'),k=document.createElement('button');
+ a.value=n;a.maxLength=40;a.setAttribute('aria-label','Item');b.value=c==null?'':(c/100).toFixed(2);b.setAttribute('aria-label','Preço');b.inputMode='text';b.placeholder='0.00';k.type='button';k.textContent='×';k.setAttribute('aria-label','Tirar item');k.onclick=()=>{d.remove();check()};d.append(a,b,k);$('ri').append(d);if(e)a.focus()}
+function review(n){
+ $('ri').replaceChildren();n.items.forEach(i=>ln(i[0],i[1]));const s=n.items.reduce((a,i)=>a+i[1],0),tax=n.tax||(n.total&&n.sub&&n.total>n.sub?n.total-n.sub:0);
+ $('rx').value=tax?(tax/100).toFixed(2):'';const t=n.total||(n.sub?n.sub+tax:0);$('rt').value=t?(t/100).toFixed(2):'';
+ $('rp').hidden=!pic.length;$('ro').replaceChildren(...pic.map(f=>{const i=new Image();i.alt='Foto da nota';i.src=URL.createObjectURL(f);return i}));check();$('rv').showModal();$('rv').scrollTop=0}
+$('ph').onchange=async()=>{const fs=[...$('ph').files].slice(0,6);if(!fs.length)return;$('ph').disabled=true;const say=t=>$('st').textContent=t;
+ try{const n=await Nota.read(fs,say);pic=fs;if(!n||(!n.items.length&&!n.total))toast('Não consegui ler. Tire de cima, com luz e sem dobras, ou cole o texto da nota.');else review(n)}
+ catch(e){console.error(e);toast(e.message==='foto'?'Não consegui abrir essa foto. Tente outra.':'O leitor não carregou. Confira a internet e tente de novo.')}
+ $('ph').value='';$('ph').disabled=false;say('Tirar ou escolher foto')};
+$('pt').onclick=()=>{$('px').value='';$('pd').showModal()};$('pc').onclick=()=>$('pd').close();
+$('pf').onsubmit=e=>{e.preventDefault();const n=Nota.parse($('px').value);if(!n.items.length&&!n.total)return toast('Não achei itens nem total nesse texto.');$('pd').close();pic=[];review(n)};
+$('ri').oninput=$('rx').oninput=$('rt').oninput=check;$('ra').onclick=()=>ln('',null,1);$('rc').onclick=()=>$('rv').close();
+$('rf').onsubmit=async e=>{e.preventDefault();const it=lns().slice(0,80),tax=cents($('rx').value),t=cents($('rt').value)||it.reduce((a,i)=>a+i[1],0)+tax;if(t<=0)return $('rt').focus();
+ const cut=it.length>40?22:28;
+ try{await db.doc('state/compra').set({done:true,total:t,nota:true,n:it.length,tax,it:it.map(i=>[(i[0]||'Item').slice(0,cut),i[1]]),by:me,at:Date.now()});$('rv').close()}catch(x){$('rv').close();fail(x)}};
 
 // Dados ao vivo: cada item é uma mensagem MQTT retida; a mudança mais nova vence.
 // Três servidores públicos ao mesmo tempo, caso um caia ou a rede bloqueie a porta. Tudo fica guardado também no aparelho.
@@ -201,7 +252,7 @@ const int=(x,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(+x)||0)),str=(x,n)=>Stri
 function clean(p,r){
  if(!r||!Number.isFinite(r.u)||r.u>Date.now()+864e5)return null;const v=r.v;if(v===null)return{u:r.u,v};if(typeof v!=='object')return null;
  if(/^items\/[a-z0-9]{1,30}$/.test(p))return{u:r.u,v:{name:str(v.name,80)||'Item',price:int(v.price,0,1e7),qty:int(v.qty,1,99),cat:int(v.cat,0,4),got:!!v.got,by:str(v.by,20),at:+v.at||0}};
- if(p==='state/compra')return{u:r.u,v:{done:!!v.done,total:int(v.total,0,1e9),nota:!!v.nota,n:int(v.n,0,999),by:str(v.by,20),at:+v.at||0}};
+ if(p==='state/compra')return{u:r.u,v:{done:!!v.done,total:int(v.total,0,1e9),nota:!!v.nota,n:int(v.n,0,999),by:str(v.by,20),at:+v.at||0,tax:int(v.tax,0,1e7),it:(Array.isArray(v.it)?v.it:[]).slice(0,80).filter(Array.isArray).map(i=>[str(i[0],40),int(i[1],-1e7,1e7)])}};
  return null}
 try{for(const [p,r] of JSON.parse(localStorage.getItem(KEY)||'[]')){const c=clean(p,r);if(c)store.set(p,c)}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify([...store].filter(([,r])=>r.u>1)))}catch{}};
